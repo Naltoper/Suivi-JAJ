@@ -218,7 +218,8 @@ function getSession(token) {
 function getDashboardData(token) {
   var user = requireRole_(token, ['ADMIN', 'OBSERVATEUR', 'JAJ']);
 
-  var jajes = getSheetData_('JAJ').rows;
+  var allJajes = getSheetData_('JAJ').rows;
+  var jajes = allJajes.slice();
   var binomes = getSheetData_('Binomes').rows;
   var observations = getSheetData_('Observations').rows;
   var faits = getSheetData_('Faits_Marquants').rows;
@@ -231,35 +232,45 @@ function getDashboardData(token) {
     config[r.cle] = r.valeur;
   });
 
+  var jajesNomsMap = {};
+  allJajes.forEach(function(j) {
+    jajesNomsMap[j.id] = (j.prenom ? j.prenom + ' ' : '') + (j.nom || j.id);
+  });
+
   if (user.role === 'JAJ') {
     var myBinomes = binomes.filter(function(b) {
       return b.jaj_1_id === user.jaj_id || b.jaj_2_id === user.jaj_id;
     });
     var myBinomeIds = myBinomes.map(function(b) { return b.id; });
-    var partnerIds = {};
-    if (user.jaj_id) partnerIds[user.jaj_id] = true;
+
+    // Un JAJ ne voit sa fiche détaillée + les tests physiques que pour lui-même et son partenaire de binôme ACTIF
+    var activePartnerIds = {};
+    if (user.jaj_id) activePartnerIds[user.jaj_id] = true;
     myBinomes.forEach(function(b) {
-      if (b.jaj_1_id) partnerIds[b.jaj_1_id] = true;
-      if (b.jaj_2_id) partnerIds[b.jaj_2_id] = true;
+      if (String(b.actif).toUpperCase() !== 'FALSE') {
+        if (b.jaj_1_id) activePartnerIds[b.jaj_1_id] = true;
+        if (b.jaj_2_id) activePartnerIds[b.jaj_2_id] = true;
+      }
     });
 
-    jajes = jajes.filter(function(j) { return !!partnerIds[j.id]; });
+    jajes = jajes.filter(function(j) { return !!activePartnerIds[j.id]; });
     binomes = myBinomes;
     observations = observations.filter(function(o) {
       return o.statut === 'PUBLIE' && myBinomeIds.indexOf(o.binome_id) !== -1;
     });
     var obsIds = observations.map(function(o) { return o.id; });
     faits = faits.filter(function(f) { return obsIds.indexOf(f.observation_id) !== -1; });
-    // Le passeport de binôme (Genially p. 3 & p. 7) inclut les tests des 2 partenaires du binôme
-    tests = tests.filter(function(t) { return !!partnerIds[t.jaj_id]; });
+    tests = tests.filter(function(t) { return !!activePartnerIds[t.jaj_id]; });
     stages = stages.filter(function(s) {
       var participants = String(s.jaj_ids || '').split(',').map(function(x) { return x.trim(); });
-      return participants.some(function(pid) { return !!partnerIds[pid]; });
+      return user.jaj_id && participants.indexOf(user.jaj_id) !== -1;
     });
   } else if (user.role === 'OBSERVATEUR') {
     observations = observations.filter(function(o) {
       return o.statut === 'PUBLIE' || o.observateur_id === user.id;
     });
+    var visibleObsIds = observations.map(function(o) { return o.id; });
+    faits = faits.filter(function(f) { return visibleObsIds.indexOf(f.observation_id) !== -1; });
   }
 
   var usersRows = getSheetData_('Utilisateurs').rows;
@@ -273,6 +284,7 @@ function getDashboardData(token) {
   var result = {
     user: user,
     jajes: jajes,
+    jajes_noms_map: jajesNomsMap,
     binomes: binomes,
     observations: observations,
     faits_marquants: faits,
@@ -283,7 +295,7 @@ function getDashboardData(token) {
   };
 
   if (user.role === 'ADMIN') {
-    var users = getSheetData_('Utilisateurs').rows.map(function(u) {
+    var users = usersRows.map(function(u) {
       return {
         id: u.id,
         email: u.email,
@@ -306,8 +318,19 @@ function getDashboardData(token) {
 
 function saveObservation(token, obsData) {
   var user = requireRole_(token, ['ADMIN', 'OBSERVATEUR']);
-  var isNew = !obsData.id;
+  var existing = null;
+  if (obsData.id) {
+    var allObs = getSheetData_('Observations').rows;
+    for (var i = 0; i < allObs.length; i++) {
+      if (allObs[i].id === obsData.id) { existing = allObs[i]; break; }
+    }
+    if (existing && user.role === 'OBSERVATEUR' && existing.observateur_id !== user.id) {
+      throw new Error('Accès refusé : vous ne pouvez modifier que vos propres rapports d\'observation.');
+    }
+  }
+  var isNew = !existing;
   var id = obsData.id || generateId_('OBS');
+  var authorId = existing ? existing.observateur_id : (obsData.observateur_id || user.id);
   var payload = {
     id: id,
     date_match: obsData.date_match || '',
@@ -319,7 +342,7 @@ function saveObservation(token, obsData) {
     classement_ext: obsData.classement_ext || '',
     score: obsData.score || '',
     binome_id: obsData.binome_id || '',
-    observateur_id: obsData.observateur_id || user.id,
+    observateur_id: authorId,
     note_A1: obsData.note_A1 || '',
     comm_A1: obsData.comm_A1 || '',
     note_A2: obsData.note_A2 || '',

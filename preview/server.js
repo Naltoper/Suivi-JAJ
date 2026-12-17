@@ -211,6 +211,25 @@ const db = {
       axes_amelioration: 'Placement arbitre de zone sur tirs aux ailes',
       conclusion: 'Bon match de coupe pour ce binôme.',
       statut: 'PUBLIE', video_url: ''
+    },
+    {
+      id: 'OBS10', date_match: '2026-12-15', competition: 'Championnat -17 Excellence', lieu: 'Gymnase Vallon',
+      equipe_dom: 'Châteauneuf', equipe_ext: 'Gardanne', classement_dom: '4ème', classement_ext: '6ème',
+      score: '29 - 27', binome_id: 'BIN1', observateur_id: 'U2',
+      note_A1: '7.5', comm_A1: 'Nette progression sur la tenue des duels au pivot.',
+      note_A2: '8', comm_A2: 'Avantages bien laissés sur les montées de balle.',
+      note_B1: '7', comm_B1: 'Sanctions progressives cohérentes.',
+      note_B2: '7.5', comm_B2: 'Calme maintenu auprès des deux bancs.',
+      note_C1: '7', comm_C1: 'Meilleur écartement vers la ligne de touche.',
+      note_C2: '7.5', comm_C2: 'Décisions claires en fin de rencontre.',
+      note_D1: '', comm_D1: 'Rapport en cours de finalisation avant publication au binôme.',
+      difficulte_niveau: 'Normal', difficulte_sources: 'Intensité',
+      remarques_jaj1: "Continuer sur cette dynamique d'autorité calme.",
+      remarques_jaj2: 'Placement aux 9m bien amélioré.',
+      points_forts: 'Progrès visibles sur les axes du match précédent.',
+      axes_amelioration: 'Maintenir la rigueur sur la distance des 3 mètres en fin de match',
+      conclusion: "Brouillon en attente de relecture par l'observateur.",
+      statut: 'BROUILLON', video_url: ''
     }
   ],
   Faits_Marquants: [
@@ -286,22 +305,34 @@ const handlers = {
     let tests_physiques = [...db.Tests_Physiques];
     let stages = [...db.Stages];
 
+    const jajes_noms_map = {};
+    db.JAJ.forEach(j => {
+      jajes_noms_map[j.id] = (j.prenom ? j.prenom + ' ' : '') + (j.nom || j.id);
+    });
+
     if (user.role === 'JAJ') {
       binomes = binomes.filter(b => b.jaj_1_id === user.jaj_id || b.jaj_2_id === user.jaj_id);
       const bIds = binomes.map(b => b.id);
-      const pIds = new Set(user.jaj_id ? [user.jaj_id] : []);
-      binomes.forEach(b => { if (b.jaj_1_id) pIds.add(b.jaj_1_id); if (b.jaj_2_id) pIds.add(b.jaj_2_id); });
-      jajes = jajes.filter(j => pIds.has(j.id));
+      const activePartnerIds = new Set(user.jaj_id ? [user.jaj_id] : []);
+      binomes.forEach(b => {
+        if (String(b.actif).toUpperCase() !== 'FALSE') {
+          if (b.jaj_1_id) activePartnerIds.add(b.jaj_1_id);
+          if (b.jaj_2_id) activePartnerIds.add(b.jaj_2_id);
+        }
+      });
+      jajes = jajes.filter(j => activePartnerIds.has(j.id));
       observations = observations.filter(o => o.statut === 'PUBLIE' && bIds.includes(o.binome_id));
       const obsIds = observations.map(o => o.id);
       faits_marquants = faits_marquants.filter(f => obsIds.includes(f.observation_id));
-      tests_physiques = tests_physiques.filter(t => pIds.has(t.jaj_id));
+      tests_physiques = tests_physiques.filter(t => activePartnerIds.has(t.jaj_id));
       stages = stages.filter(s => {
         const parts = String(s.jaj_ids || '').split(',').map(x => x.trim());
-        return parts.some(pid => pIds.has(pid));
+        return Boolean(user.jaj_id && parts.includes(user.jaj_id));
       });
     } else if (user.role === 'OBSERVATEUR') {
       observations = observations.filter(o => o.statut === 'PUBLIE' || o.observateur_id === user.id);
+      const visibleObsIds = observations.map(o => o.id);
+      faits_marquants = faits_marquants.filter(f => visibleObsIds.includes(f.observation_id));
     }
 
     const observateurs_map = {};
@@ -311,7 +342,7 @@ const handlers = {
       }
     });
 
-    const res = { user, jajes, binomes, observations, faits_marquants, tests_physiques, stages, config: db.Config, observateurs_map };
+    const res = { user, jajes, jajes_noms_map, binomes, observations, faits_marquants, tests_physiques, stages, config: db.Config, observateurs_map };
     if (user.role === 'ADMIN') {
       res.utilisateurs = db.Utilisateurs.map(({ password_hash, salt, ...pub }) => pub);
     }
@@ -321,8 +352,12 @@ const handlers = {
     const user = requireRole(token, ['ADMIN', 'OBSERVATEUR']);
     const id = obsData.id || 'OBS_' + Date.now();
     const idx = db.Observations.findIndex(o => o.id === id);
+    if (idx >= 0 && user.role === 'OBSERVATEUR' && db.Observations[idx].observateur_id !== user.id) {
+      throw new Error("Accès refusé : vous ne pouvez modifier que vos propres rapports d'observation.");
+    }
     const { faits_marquants, ...fields } = obsData;
-    const payload = { ...fields, id, observateur_id: obsData.observateur_id || user.id };
+    const authorId = idx >= 0 ? db.Observations[idx].observateur_id : (obsData.observateur_id || user.id);
+    const payload = { ...fields, id, observateur_id: authorId };
     if (idx >= 0) db.Observations[idx] = { ...db.Observations[idx], ...payload };
     else db.Observations.push(payload);
 
@@ -434,24 +469,31 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.method === 'GET' && (urlObj.pathname === '/' || urlObj.pathname === '/index.html')) {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate'
+    });
     fs.createReadStream(INDEX_PATH).pipe(res);
     return;
   }
   if (urlObj.pathname.startsWith('/api/')) {
     const fnName = urlObj.pathname.slice(5);
+    const jsonHeaders = {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate'
+    };
     const execute = (args) => {
       try {
         if (!handlers[fnName]) {
-          res.writeHead(404, { 'Content-Type': 'application/json' });
+          res.writeHead(404, jsonHeaders);
           res.end(JSON.stringify({ error: 'Fonction inconnue: ' + fnName }));
           return;
         }
         const result = handlers[fnName](...args);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.writeHead(200, jsonHeaders);
         res.end(JSON.stringify({ result }));
       } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.writeHead(400, jsonHeaders);
         res.end(JSON.stringify({ error: err.message }));
       }
     };
@@ -479,6 +521,6 @@ const server = http.createServer((req, res) => {
   res.end('Not found');
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log('Suivi JAJ preview server listening on http://localhost:' + PORT);
+server.listen(PORT, () => {
+  console.log('Suivi JAJ preview server listening on port ' + PORT);
 });

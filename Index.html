@@ -693,6 +693,11 @@
           <button type="button" onclick="fillDemo('observateur@suivi-jaj.fr','Obs2026!')" class="btn btn-outline btn-sm">Observateur</button>
           <button type="button" onclick="fillDemo('lucas.moreau@suivi-jaj.fr','Jaj2026!')" class="btn btn-outline btn-sm">JAJ</button>
         </div>
+        <div style="margin-top:12px; padding:10px 12px; background:var(--card-subtle); border:1px solid var(--border); border-radius:10px; font-size:11.5px; color:var(--ink-secondary); line-height:1.45;">
+          <div><strong>Admin</strong> : gestion complète (binômes, fiches JAJ, comptes) et tous rapports</div>
+          <div style="margin-top:3px;"><strong>Observateur</strong> : annuaire complet, création et édition de ses rapports</div>
+          <div style="margin-top:3px;"><strong>JAJ</strong> : accès limité à son binôme, ses évaluations publiées et ses stages</div>
+        </div>
       </div>
     </div>
   </div>
@@ -713,19 +718,19 @@
       <nav class="sidebar-nav">
         <button data-tab="dashboard" onclick="openPassportList()" class="sidebar-btn nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M15 9h2M15 13h2M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2"/></svg>
-          <span>Passeport</span>
+          <span id="nav-lbl-dashboard">Passeport</span>
         </button>
         <button data-tab="observations" onclick="switchTab('observations')" class="sidebar-btn nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
-          <span>Observations</span>
+          <span id="nav-lbl-obs">Observations</span>
         </button>
         <button data-tab="tests" onclick="switchTab('tests')" class="sidebar-btn nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span>Tests physiques</span>
+          <span id="nav-lbl-tests">Tests physiques</span>
         </button>
         <button data-tab="stages" onclick="switchTab('stages')" class="sidebar-btn nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-          <span>Stages</span>
+          <span id="nav-lbl-stages">Stages</span>
         </button>
         <button data-tab="charte" onclick="switchTab('charte')" class="sidebar-btn nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -751,11 +756,7 @@
 
     <!-- EN-TÊTE MOBILE CONTEXTUEL (< 900px) -->
     <header class="mobile-topbar">
-      <div id="mobile-topbar-left" style="display:flex; align-items:center; gap:9px; min-width:0;">
-        <div class="brand-mark on-dark" style="width:30px; height:30px; font-size:10.5px; border-radius:8px;">JAJ</div>
-        <span style="font-weight:800; font-size:15px; color:#fff; white-space:nowrap;">Suivi JAJ</span>
-        <span id="mobile-season-badge" class="count-pill-on-dark"></span>
-      </div>
+      <div id="mobile-topbar-left" style="display:flex; align-items:center; gap:9px; min-width:0;"></div>
       <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
         <span id="mobile-user-role" style="font-size:10px; font-weight:700; color:#93c5fd; text-transform:uppercase;"></span>
         <button type="button" onclick="handleLogout()" class="btn btn-chrome btn-sm">Déconnexion</button>
@@ -847,6 +848,7 @@
       searchJajes: '',
       selectedTestTarget: '',
       obsBinomeFilter: '',
+      obsMineOnly: false,
       charteSection: 'charte',
       adminSection: 'binomes'
     };
@@ -908,10 +910,13 @@
           const req = usePost
             ? fetch('/api/' + fnName, {
                 method: 'POST',
+                cache: 'no-store',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ args })
               })
-            : fetch('/api/' + fnName + '?payload=' + encodeURIComponent(serialized));
+            : fetch('/api/' + fnName + '?payload=' + encodeURIComponent(serialized), {
+                cache: 'no-store'
+              });
 
           req.then(async r => {
               const text = await r.text();
@@ -927,11 +932,18 @@
     }
 
     function showLoader(show) {
-      document.getElementById('loader').classList.toggle('hidden', !show);
+      const el = document.getElementById('loader');
+      if (el) el.classList.toggle('hidden', !show);
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
     }
 
     function toast(msg, type = 'info') {
       const el = document.getElementById('toast');
+      if (!el) return;
       el.textContent = msg;
       el.className = 'toast' + (type === 'error' ? ' error' : '');
       el.classList.remove('hidden');
@@ -951,21 +963,42 @@
         .trim();
     }
 
-    function avatarHtml(jaj, large = false) {
+    function initialsFromFullName(fullName) {
+      const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return 'JA';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function avatarHtml(jaj, large = false, fallbackName = '') {
       const cls = 'avatar' + (large ? ' avatar-lg' : '');
       if (jaj && jaj.photo_url && String(jaj.photo_url).trim() !== '') {
         return `<div class="${cls}"><img src="${esc(jaj.photo_url)}" alt="${esc(jaj.prenom + ' ' + jaj.nom)}" /></div>`;
       }
-      const initials = jaj ? ((jaj.prenom || '?')[0] + (jaj.nom || '?')[0]).toUpperCase() : 'JA';
+      const initials = jaj
+        ? ((jaj.prenom || '?')[0] + (jaj.nom || '?')[0]).toUpperCase()
+        : initialsFromFullName(fallbackName);
       return `<div class="${cls}">${esc(initials)}</div>`;
     }
 
-    function findJAJ(id) { return (state.data.jajes || []).find(j => j.id === id); }
-    function findBinome(id) { return (state.data.binomes || []).find(b => b.id === id); }
-    function canEdit() { return state.user && (state.user.role === 'ADMIN' || state.user.role === 'OBSERVATEUR'); }
+    function findJAJ(id) { return ((state.data && state.data.jajes) || []).find(j => j.id === id); }
+    function getJajDisplayName(id) {
+      if (!id) return '—';
+      const j = findJAJ(id);
+      if (j) return `${j.prenom} ${j.nom}`.trim();
+      return (state.data && state.data.jajes_noms_map && state.data.jajes_noms_map[id]) || id;
+    }
+    function findBinome(id) { return ((state.data && state.data.binomes) || []).find(b => b.id === id); }
+    function canEdit() { return Boolean(state.user && (state.user.role === 'ADMIN' || state.user.role === 'OBSERVATEUR')); }
+    function canEditObs(obs) {
+      if (!state.user || !obs) return false;
+      if (state.user.role === 'ADMIN') return true;
+      if (state.user.role === 'OBSERVATEUR') return obs.observateur_id === state.user.id;
+      return false;
+    }
     function getObserverName(obsId) {
       if (!obsId) return 'Non renseigné';
-      return (state.data.observateurs_map && state.data.observateurs_map[obsId]) || obsId;
+      return (state.data && state.data.observateurs_map && state.data.observateurs_map[obsId]) || obsId;
     }
 
     function hasValidScore(val) {
@@ -987,7 +1020,7 @@
     }
 
     function getJajSessions(jajId) {
-      return (state.data.tests_physiques || [])
+      return ((state.data && state.data.tests_physiques) || [])
         .filter(t => t.jaj_id === jajId)
         .sort((a,b) => String(a.date_session).localeCompare(String(b.date_session)));
     }
@@ -1042,11 +1075,41 @@
     }
 
     // ========================================================================
-    // AUTHENTIFICATION
+    // AUTHENTIFICATION & CHANGEMENT DE RÔLE SANS ÉCRAN VIDE
     // ========================================================================
     function fillDemo(email, pw) {
       document.getElementById('login-email').value = email;
       document.getElementById('login-password').value = pw;
+      const errBox = document.getElementById('login-error');
+      if (errBox) errBox.classList.add('hidden');
+    }
+
+    function resetNavigationState() {
+      state.currentTab = 'dashboard';
+      state.passportRoute = { mode: 'list', id: '', subTab: '' };
+      state.passportHistory = [];
+      state.searchBinomes = '';
+      state.searchJajes = '';
+      state.selectedTestTarget = '';
+      state.obsBinomeFilter = '';
+      state.obsMineOnly = false;
+      state.charteSection = 'charte';
+      state.adminSection = 'binomes';
+    }
+
+    function forceShowLogin() {
+      closeModal();
+      state.token = '';
+      state.user = null;
+      state.data = null;
+      resetNavigationState();
+      sessionStorage.removeItem('jaj_token');
+      document.getElementById('nav-admin-desktop').classList.add('hidden');
+      document.getElementById('nav-admin-mobile').classList.add('hidden');
+      document.querySelectorAll('.tab-panel').forEach(p => { p.innerHTML = ''; p.classList.add('hidden'); });
+      document.getElementById('tab-dashboard').classList.remove('hidden');
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
     }
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -1062,41 +1125,24 @@
           errBox.classList.remove('hidden');
           return;
         }
+        resetNavigationState();
         state.token = res.token;
         state.user = res.user;
-        state.currentTab = 'dashboard';
-        state.passportRoute = { mode: 'list', id: '', subTab: '' };
-        state.passportHistory = [];
-        state.searchBinomes = '';
-        state.searchJajes = '';
-        state.selectedTestTarget = '';
-        state.obsBinomeFilter = '';
         sessionStorage.setItem('jaj_token', res.token);
         await loadApp();
       } catch (err) {
-        errBox.textContent = err.message;
+        forceShowLogin();
+        errBox.textContent = err.message || 'Impossible de charger la session.';
         errBox.classList.remove('hidden');
       }
     });
 
     async function handleLogout() {
-      try { await callApi('logout', state.token); } catch (e) {}
-      state.token = '';
-      state.user = null;
-      state.data = null;
-      state.currentTab = 'dashboard';
-      state.passportRoute = { mode: 'list', id: '', subTab: '' };
-      state.passportHistory = [];
-      state.searchBinomes = '';
-      state.searchJajes = '';
-      state.selectedTestTarget = '';
-      state.obsBinomeFilter = '';
-      sessionStorage.removeItem('jaj_token');
-      document.getElementById('nav-admin-desktop').classList.add('hidden');
-      document.getElementById('nav-admin-mobile').classList.add('hidden');
-      document.querySelectorAll('.tab-panel').forEach(p => { p.innerHTML = ''; });
-      document.getElementById('app-view').classList.add('hidden');
-      document.getElementById('login-view').classList.remove('hidden');
+      const prevToken = state.token;
+      forceShowLogin();
+      if (prevToken) {
+        try { await callApi('logout', prevToken); } catch (e) {}
+      }
     }
 
     async function init() {
@@ -1110,7 +1156,7 @@
           }
         } catch (e) {}
       }
-      document.getElementById('login-view').classList.remove('hidden');
+      forceShowLogin();
     }
 
     async function loadApp() {
@@ -1124,28 +1170,36 @@
         else if (data.jajes.length) state.selectedTestTarget = data.jajes[0].id;
       }
 
-      document.getElementById('login-view').classList.add('hidden');
-      document.getElementById('app-view').classList.remove('hidden');
-
-      const season = data.config.saison_courante || '2026-2027';
-      document.getElementById('sidebar-user-name').textContent = state.user.nom_affiche;
-      document.getElementById('sidebar-user-role').textContent = state.user.role;
-      document.getElementById('sidebar-season').textContent = 'Saison ' + season;
-      document.getElementById('mobile-season-badge').textContent = season;
-      document.getElementById('mobile-user-role').textContent = state.user.role;
-
+      const season = (data.config && data.config.saison_courante) || '2026-2027';
       const isAdmin = state.user.role === 'ADMIN';
+      const isJaj = state.user.role === 'JAJ';
+
+      setText('sidebar-user-name', state.user.nom_affiche);
+      setText('sidebar-user-role', state.user.role);
+      setText('sidebar-season', 'Saison ' + season);
+      setText('mobile-user-role', state.user.role);
+
+      // Libellés de navigation adaptés au rôle
+      setText('nav-lbl-dashboard', isJaj ? 'Mon Passeport' : 'Passeport');
+      setText('nav-lbl-obs', isJaj ? 'Mes observations' : 'Observations');
+      setText('nav-lbl-tests', isJaj ? 'Mes tests physiques' : 'Tests physiques');
+      setText('nav-lbl-stages', isJaj ? 'Mes stages' : 'Stages');
+
       document.getElementById('nav-admin-desktop').classList.toggle('hidden', !isAdmin);
       document.getElementById('nav-admin-mobile').classList.toggle('hidden', !isAdmin);
 
+      // On rend d'abord le contenu de l'onglet cible avant d'afficher #app-view
       const targetTab = (state.currentTab === 'admin' && !isAdmin) ? 'dashboard' : state.currentTab;
       switchTab(targetTab, false);
+
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
     }
 
     function updateMobileTopbarContext() {
       const left = document.getElementById('mobile-topbar-left');
       if (!left || !state.data) return;
-      const season = state.data.config.saison_courante || '2026-2027';
+      const season = (state.data.config && state.data.config.saison_courante) || '2026-2027';
       if (state.currentTab === 'dashboard' && state.passportRoute.mode !== 'list') {
         left.innerHTML = `
           <button type="button" onclick="navigateBackPassport()" class="btn btn-surface-white btn-sm">
@@ -1237,69 +1291,83 @@
 
     function renderPassportDirectory() {
       const d = state.data;
+      const isJaj = state.user && state.user.role === 'JAJ';
+
+      const pageTitle = isJaj ? 'Mon Passeport JAJ' : 'Passeport JAJ';
+      const pageSub = isJaj
+        ? `Espace personnel de ${state.user.nom_affiche} — vos fiches, votre binôme et vos évaluations publiées`
+        : 'Annuaire complet — sélectionnez un binôme ou un arbitre pour consulter sa fiche et son historique';
+
+      const binSectionTitle = isJaj ? 'Mes binômes' : 'Binômes';
+      const jajSectionTitle = isJaj ? 'Ma fiche & mon partenaire actif' : 'JAJ individuels';
+
       const html = `
         <div class="page-head">
           <div>
-            <h1 class="page-title">Passeport JAJ</h1>
-            <p class="page-sub">Sélectionnez un binôme ou un arbitre pour consulter sa fiche et son historique</p>
+            <h1 class="page-title">${esc(pageTitle)}</h1>
+            <p class="page-sub">${esc(pageSub)}</p>
           </div>
         </div>
 
         <!-- SECTION 1 : LISTE DES BINÔMES -->
         <div class="section-head" style="margin-top:4px;">
           <h2 class="section-title">
-            <span>Binômes</span>
+            <span>${esc(binSectionTitle)}</span>
             <span id="binomes-count-badge" class="count-pill-on-dark">${(d.binomes || []).length}</span>
           </h2>
         </div>
 
-        <div class="search-wrap">
-          ${ICONS.search}
-          <input
-            id="search-binomes-input"
-            type="text"
-            value="${esc(state.searchBinomes)}"
-            placeholder="Rechercher un binôme, un arbitre ou une saison…"
-            class="search-input"
-            oninput="onSearchBinomes(this.value)"
-          />
-          <button
-            id="clear-search-binomes"
-            type="button"
-            onclick="clearSearchBinomes()"
-            class="search-clear-btn ${state.searchBinomes ? '' : 'hidden'}"
-            aria-label="Effacer la recherche binôme"
-          >${ICONS.close}</button>
-        </div>
+        ${!isJaj ? `
+          <div class="search-wrap">
+            ${ICONS.search}
+            <input
+              id="search-binomes-input"
+              type="text"
+              value="${esc(state.searchBinomes)}"
+              placeholder="Rechercher un binôme, un arbitre ou une saison…"
+              class="search-input"
+              oninput="onSearchBinomes(this.value)"
+            />
+            <button
+              id="clear-search-binomes"
+              type="button"
+              onclick="clearSearchBinomes()"
+              class="search-clear-btn ${state.searchBinomes ? '' : 'hidden'}"
+              aria-label="Effacer la recherche binôme"
+            >${ICONS.close}</button>
+          </div>
+        ` : ''}
 
         <div id="binomes-results-list" class="list-stack" style="margin-bottom:34px;"></div>
 
         <!-- SECTION 2 : LISTE DES JAJ INDIVIDUELS -->
         <div class="section-head">
           <h2 class="section-title">
-            <span>JAJ individuels</span>
+            <span>${esc(jajSectionTitle)}</span>
             <span id="jajes-count-badge" class="count-pill-on-dark">${(d.jajes || []).length}</span>
           </h2>
         </div>
 
-        <div class="search-wrap">
-          ${ICONS.search}
-          <input
-            id="search-jajes-input"
-            type="text"
-            value="${esc(state.searchJajes)}"
-            placeholder="Rechercher un JAJ par nom, prénom, club ou catégorie…"
-            class="search-input"
-            oninput="onSearchJajes(this.value)"
-          />
-          <button
-            id="clear-search-jajes"
-            type="button"
-            onclick="clearSearchJajes()"
-            class="search-clear-btn ${state.searchJajes ? '' : 'hidden'}"
-            aria-label="Effacer la recherche JAJ"
-          >${ICONS.close}</button>
-        </div>
+        ${!isJaj ? `
+          <div class="search-wrap">
+            ${ICONS.search}
+            <input
+              id="search-jajes-input"
+              type="text"
+              value="${esc(state.searchJajes)}"
+              placeholder="Rechercher un JAJ par nom, prénom, club ou catégorie…"
+              class="search-input"
+              oninput="onSearchJajes(this.value)"
+            />
+            <button
+              id="clear-search-jajes"
+              type="button"
+              onclick="clearSearchJajes()"
+              class="search-clear-btn ${state.searchJajes ? '' : 'hidden'}"
+              aria-label="Effacer la recherche JAJ"
+            >${ICONS.close}</button>
+          </div>
+        ` : ''}
 
         <div id="jajes-results-list" class="list-stack"></div>
       `;
@@ -1345,8 +1413,10 @@
         const hay = normSearch([
           b.nom_binome, b.saison,
           String(b.actif).toUpperCase() === 'FALSE' ? 'archive inactif' : 'actif',
-          j1 ? `${j1.prenom} ${j1.nom} ${j1.club} ${j1.categorie}` : '',
-          j2 ? `${j2.prenom} ${j2.nom} ${j2.club} ${j2.categorie}` : ''
+          getJajDisplayName(b.jaj_1_id),
+          getJajDisplayName(b.jaj_2_id),
+          j1 ? `${j1.club} ${j1.categorie}` : '',
+          j2 ? `${j2.club} ${j2.categorie}` : ''
         ].join(' '));
         return hay.includes(q);
       });
@@ -1359,8 +1429,8 @@
       }
 
       container.innerHTML = filtered.map(b => {
-        const j1 = findJAJ(b.jaj_1_id);
-        const j2 = findJAJ(b.jaj_2_id);
+        const name1 = getJajDisplayName(b.jaj_1_id);
+        const name2 = getJajDisplayName(b.jaj_2_id);
         const isActive = String(b.actif).toUpperCase() !== 'FALSE';
         const bObsCount = (state.data.observations || []).filter(o => o.binome_id === b.id).length;
 
@@ -1369,10 +1439,10 @@
             <div style="min-width:0;">
               <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
                 <span style="font-weight:800; font-size:16px; color:var(--ink);">${esc(b.nom_binome)}</span>
-                ${!isActive ? `<span class="badge">Archivé</span>` : ''}
+                <span class="badge ${isActive ? 'badge-green' : ''}">${isActive ? 'Actif' : 'Archivé'}</span>
               </div>
               <div style="font-size:13px; color:var(--muted); margin-top:3px;">
-                ${esc(j1 ? j1.prenom + ' ' + j1.nom : b.jaj_1_id)} et ${esc(j2 ? j2.prenom + ' ' + j2.nom : b.jaj_2_id)}
+                ${esc(name1)} et ${esc(name2)}
                 · Saison ${esc(b.saison)}
                 · ${bObsCount} match${bObsCount > 1 ? 's' : ''}
               </div>
@@ -1407,6 +1477,7 @@
       const badge = document.getElementById('jajes-count-badge');
       if (!container || !state.data) return;
 
+      const isJajRole = state.user && state.user.role === 'JAJ';
       const q = normSearch(state.searchJajes);
       const filtered = (state.data.jajes || []).filter(j => {
         if (!q) return true;
@@ -1426,23 +1497,32 @@
         return;
       }
 
-      container.innerHTML = filtered.map(j => `
-        <div class="card-row card-clickable" onclick="navigateToJaj('${esc(j.id)}')">
-          <div style="display:flex; align-items:center; gap:14px; min-width:0;">
-            ${avatarHtml(j)}
-            <div style="min-width:0;">
-              <div style="font-weight:800; font-size:15.5px; color:var(--ink);">${esc(j.prenom)} ${esc(j.nom)}</div>
-              <div style="font-size:13px; color:var(--muted); margin-top:2px;">
-                ${esc(j.club || 'Club non renseigné')}${j.categorie ? ` · Catégorie ${esc(j.categorie)}` : ''}${j.grade ? ` · ${esc(j.grade)}` : ''}
+      container.innerHTML = filtered.map(j => {
+        const isMe = isJajRole && state.user.jaj_id === j.id;
+        const roleTag = isJajRole
+          ? (isMe ? `<span class="badge badge-blue">Ma fiche</span>` : `<span class="badge">Mon partenaire</span>`)
+          : '';
+        return `
+          <div class="card-row card-clickable" onclick="navigateToJaj('${esc(j.id)}')">
+            <div style="display:flex; align-items:center; gap:14px; min-width:0;">
+              ${avatarHtml(j)}
+              <div style="min-width:0;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span style="font-weight:800; font-size:15.5px; color:var(--ink);">${esc(j.prenom)} ${esc(j.nom)}</span>
+                  ${roleTag}
+                </div>
+                <div style="font-size:13px; color:var(--muted); margin-top:2px;">
+                  ${esc(j.club || 'Club non renseigné')}${j.categorie ? ` · Catégorie ${esc(j.categorie)}` : ''}${j.grade ? ` · ${esc(j.grade)}` : ''}
+                </div>
               </div>
             </div>
+            <button type="button" class="btn btn-outline btn-sm" style="flex-shrink:0;">
+              <span>Voir la fiche</span>
+              ${ICONS.chevronRight}
+            </button>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" style="flex-shrink:0;">
-            <span>Voir la fiche</span>
-            ${ICONS.chevronRight}
-          </button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     // ========================================================================
@@ -1452,9 +1532,12 @@
       const b = findBinome(binomeId);
       if (!b) { openPassportList(); return; }
 
-      const j1 = findJAJ(b.jaj_1_id);
-      const j2 = findJAJ(b.jaj_2_id);
-      const partners = [j1, j2].filter(Boolean);
+      const partnerSlots = [b.jaj_1_id, b.jaj_2_id].filter(Boolean).map(pid => ({
+        id: pid,
+        jaj: findJAJ(pid),
+        displayName: getJajDisplayName(pid)
+      }));
+      const accessiblePartners = partnerSlots.map(s => s.jaj).filter(Boolean);
       const isActive = String(b.actif).toUpperCase() !== 'FALSE';
 
       const bObs = (state.data.observations || [])
@@ -1462,9 +1545,9 @@
         .sort((x, y) => String(y.date_match).localeCompare(String(x.date_match)));
 
       const avg = avgAcrossObservations(bObs);
-      const latestObs = bObs[0] || null;
+      const latestObs = bObs.find(o => o.statut !== 'BROUILLON') || bObs[0] || null;
 
-      const partnerIdSet = new Set(partners.map(p => p.id));
+      const partnerIdSet = new Set([b.jaj_1_id, b.jaj_2_id].filter(Boolean));
       const bStages = (state.data.stages || []).filter(s => {
         const pIds = String(s.jaj_ids || '').split(',').map(x => x.trim());
         return pIds.some(pid => partnerIdSet.has(pid));
@@ -1492,16 +1575,20 @@
             ${bObs.map(o => {
               const oAvg = avgNoteNumber(o);
               const obsName = getObserverName(o.observateur_id);
+              const isMine = state.user && state.user.role === 'OBSERVATEUR' && o.observateur_id === state.user.id;
               return `
                 <div class="card-row card-clickable" onclick="viewObsDetail('${esc(o.id)}')">
                   <div style="min-width:0;">
-                    <div style="font-size:15.5px; font-weight:800; color:var(--ink);">
-                      ${esc(o.equipe_dom)} vs ${esc(o.equipe_ext)}
-                      ${o.score ? `<span style="font-weight:600; color:var(--muted); margin-left:6px;">(${esc(o.score)})</span>` : ''}
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <span style="font-size:15.5px; font-weight:800; color:var(--ink);">
+                        ${esc(o.equipe_dom)} vs ${esc(o.equipe_ext)}
+                      </span>
+                      ${o.score ? `<span style="font-weight:600; color:var(--muted);">(${esc(o.score)})</span>` : ''}
+                      ${o.statut === 'BROUILLON' ? `<span class="badge badge-dark">Brouillon</span>` : ''}
+                      ${isMine ? `<span class="badge badge-blue">Mon rapport</span>` : ''}
                     </div>
                     <div style="font-size:13px; color:var(--muted); margin-top:3px;">
                       ${esc(o.date_match)}${o.competition ? ` · ${esc(o.competition)}` : ''} · Observateur : ${esc(obsName)}
-                      ${o.statut === 'BROUILLON' ? ' · Brouillon' : ''}
                     </div>
                   </div>
                   <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
@@ -1517,9 +1604,9 @@
           </div>
         ` : `<div class="empty-box">Aucune observation enregistrée pour ce binôme.</div>`;
       } else if (subTab === 'physique') {
-        historyBodyHtml = `
+        historyBodyHtml = accessiblePartners.length ? `
           <div class="grid-2">
-            ${partners.map(j => {
+            ${accessiblePartners.map(j => {
               const sess = getJajSessions(j.id);
               const latest = sess[sess.length - 1] || null;
               const prev = sess.length > 1 ? sess[sess.length - 2] : null;
@@ -1559,7 +1646,7 @@
               `;
             }).join('')}
           </div>
-        `;
+        ` : `<div class="empty-box">Aucun relevé physique accessible pour ce binôme.</div>`;
       } else {
         historyBodyHtml = bStages.length ? `
           <div class="list-stack">
@@ -1623,14 +1710,14 @@
           </div>
 
           <div class="grid-2">
-            ${partners.map(j => `
-              <div class="subcard card-clickable" onclick="navigateToJaj('${esc(j.id)}')" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+            ${partnerSlots.map(slot => slot.jaj ? `
+              <div class="subcard card-clickable" onclick="navigateToJaj('${esc(slot.jaj.id)}')" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
                 <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-                  ${avatarHtml(j)}
+                  ${avatarHtml(slot.jaj)}
                   <div style="min-width:0;">
-                    <div style="font-weight:800; font-size:15px; color:var(--ink);">${esc(j.prenom)} ${esc(j.nom)}</div>
+                    <div style="font-weight:800; font-size:15px; color:var(--ink);">${esc(slot.jaj.prenom)} ${esc(slot.jaj.nom)}</div>
                     <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">
-                      ${esc(j.club || '—')}${j.categorie ? ` · ${esc(j.categorie)}` : ''}
+                      ${esc(slot.jaj.club || '—')}${slot.jaj.categorie ? ` · ${esc(slot.jaj.categorie)}` : ''}
                     </div>
                   </div>
                 </div>
@@ -1638,6 +1725,16 @@
                   <span>Fiche JAJ</span>
                   ${ICONS.chevronRight}
                 </button>
+              </div>
+            ` : `
+              <div class="subcard" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                  ${avatarHtml(null, false, slot.displayName)}
+                  <div style="min-width:0;">
+                    <div style="font-weight:800; font-size:15px; color:var(--ink);">${esc(slot.displayName)}</div>
+                    <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">Ancien partenaire (${esc(b.saison)})</div>
+                  </div>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -1743,8 +1840,11 @@
               return `
                 <div class="card-row card-clickable" onclick="viewObsDetail('${esc(o.id)}')">
                   <div style="min-width:0;">
-                    <div style="font-size:15.5px; font-weight:800; color:var(--ink);">
-                      ${esc(o.equipe_dom)} vs ${esc(o.equipe_ext)} ${o.score ? `(${esc(o.score)})` : ''}
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <span style="font-size:15.5px; font-weight:800; color:var(--ink);">
+                        ${esc(o.equipe_dom)} vs ${esc(o.equipe_ext)} ${o.score ? `(${esc(o.score)})` : ''}
+                      </span>
+                      ${o.statut === 'BROUILLON' ? `<span class="badge badge-dark">Brouillon</span>` : ''}
                     </div>
                     <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">
                       ${esc(o.date_match)} · Binôme ${esc(bin ? bin.nom_binome : o.binome_id)} · Observateur : ${esc(obsName)}
@@ -1862,19 +1962,20 @@
           ${myBinomes.map(b => {
             const partnerId = b.jaj_1_id === j.id ? b.jaj_2_id : b.jaj_1_id;
             const partner = findJAJ(partnerId);
+            const partnerName = getJajDisplayName(partnerId);
             const isAct = String(b.actif).toUpperCase() !== 'FALSE';
             const bObsCount = (state.data.observations || []).filter(o => o.binome_id === b.id).length;
             return `
               <div class="card-row card-clickable" onclick="navigateToBinome('${esc(b.id)}')">
                 <div style="display:flex; align-items:center; gap:13px; min-width:0;">
-                  ${avatarHtml(partner)}
+                  ${avatarHtml(partner, false, partnerName)}
                   <div style="min-width:0;">
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                       <span style="font-weight:800; font-size:15.5px; color:var(--ink);">Binôme ${esc(b.nom_binome)}</span>
                       <span class="badge ${isAct ? 'badge-green' : ''}">${isAct ? 'Actif' : 'Archivé'}</span>
                     </div>
                     <div style="font-size:13px; color:var(--muted); margin-top:2px;">
-                      Partenaire : ${esc(partner ? partner.prenom + ' ' + partner.nom : partnerId)} · Saison ${esc(b.saison)} · ${bObsCount} match${bObsCount > 1 ? 's' : ''}
+                      Partenaire : ${esc(partnerName)} · Saison ${esc(b.saison)} · ${bObsCount} match${bObsCount > 1 ? 's' : ''}
                     </div>
                   </div>
                 </div>
@@ -1906,14 +2007,30 @@
     // ========================================================================
     function renderObservations() {
       const binomes = state.data.binomes || [];
+      const isJaj = state.user && state.user.role === 'JAJ';
+      const isObsRole = state.user && state.user.role === 'OBSERVATEUR';
+
       const allObs = (state.data.observations || []).slice().sort((a,b) => String(b.date_match).localeCompare(String(a.date_match)));
-      const obs = state.obsBinomeFilter ? allObs.filter(o => o.binome_id === state.obsBinomeFilter) : allObs;
+      const myAuthoredCount = isObsRole ? allObs.filter(o => o.observateur_id === state.user.id).length : 0;
+
+      let obs = allObs;
+      if (isObsRole && state.obsMineOnly) {
+        obs = obs.filter(o => o.observateur_id === state.user.id);
+      }
+      if (state.obsBinomeFilter) {
+        obs = obs.filter(o => o.binome_id === state.obsBinomeFilter);
+      }
+
+      const title = isJaj ? 'Mes observations de match' : 'Observations de match';
+      const sub = isJaj
+        ? `${allObs.length} évaluation${allObs.length > 1 ? 's' : ''} publiée${allObs.length > 1 ? 's' : ''} concernant votre binôme`
+        : `${allObs.length} rapport${allObs.length > 1 ? 's' : ''} accessible${allObs.length > 1 ? 's' : ''}${isObsRole ? ` (dont ${myAuthoredCount} rédigé${myAuthoredCount > 1 ? 's' : ''} par vous)` : ''}`;
 
       let html = `
         <div class="page-head">
           <div>
-            <h1 class="page-title">Observations de match</h1>
-            <p class="page-sub">${allObs.length} rapport${allObs.length > 1 ? 's' : ''} d'observation disponible${allObs.length > 1 ? 's' : ''}</p>
+            <h1 class="page-title">${esc(title)}</h1>
+            <p class="page-sub">${esc(sub)}</p>
           </div>
           ${canEdit() ? `
             <button type="button" onclick="openObsModal()" class="btn btn-blue">
@@ -1924,29 +2041,37 @@
         </div>
       `;
 
-      if (binomes.length > 1) {
+      if (binomes.length > 1 || isObsRole) {
         html += `
-          <div class="card-row" style="margin-bottom:16px; padding:12px 18px;">
-            <label for="obs-binome-select" style="font-size:13.5px; font-weight:700; color:var(--ink);">Filtrer par binôme</label>
-            <select id="obs-binome-select" class="select" style="max-width:300px;" onchange="state.obsBinomeFilter=this.value; renderObservations();">
-              <option value="">Tous les binômes (${allObs.length})</option>
-              ${binomes.map(b => {
-                const cnt = allObs.filter(o => o.binome_id === b.id).length;
-                return `<option value="${esc(b.id)}" ${state.obsBinomeFilter === b.id ? 'selected' : ''}>${esc(b.nom_binome)} — ${esc(b.saison)} (${cnt})</option>`;
-              }).join('')}
-            </select>
+          <div class="card-row" style="margin-bottom:16px; padding:12px 18px; flex-wrap:wrap;">
+            ${isObsRole ? `
+              <div class="segmented-light">
+                <button type="button" onclick="state.obsMineOnly=false; renderObservations();" class="seg-btn ${!state.obsMineOnly ? 'active' : ''}">Tous les rapports (${allObs.length})</button>
+                <button type="button" onclick="state.obsMineOnly=true; renderObservations();" class="seg-btn ${state.obsMineOnly ? 'active' : ''}">Mes rapports (${myAuthoredCount})</button>
+              </div>
+            ` : `<label for="obs-binome-select" style="font-size:13.5px; font-weight:700; color:var(--ink);">Filtrer par binôme</label>`}
+            ${binomes.length > 1 ? `
+              <select id="obs-binome-select" aria-label="Filtrer par binôme" class="select" style="max-width:300px;" onchange="state.obsBinomeFilter=this.value; renderObservations();">
+                <option value="">Tous les binômes</option>
+                ${binomes.map(b => {
+                  const cnt = allObs.filter(o => o.binome_id === b.id && (!isObsRole || !state.obsMineOnly || o.observateur_id === state.user.id)).length;
+                  return `<option value="${esc(b.id)}" ${state.obsBinomeFilter === b.id ? 'selected' : ''}>${esc(b.nom_binome)} — ${esc(b.saison)} (${cnt})</option>`;
+                }).join('')}
+              </select>
+            ` : ''}
           </div>
         `;
       }
 
       if (!obs.length) {
-        html += `<div class="empty-box">Aucun rapport d'observation disponible.</div>`;
+        html += `<div class="empty-box">Aucun rapport d'observation correspondant à ce filtre.</div>`;
       } else {
         html += `<div class="list-stack">`;
         obs.forEach(o => {
           const bin = findBinome(o.binome_id);
           const avg = avgNoteNumber(o);
           const obsName = getObserverName(o.observateur_id);
+          const isMine = isObsRole && o.observateur_id === state.user.id;
           html += `
             <div class="card-row card-clickable" onclick="viewObsDetail('${esc(o.id)}')">
               <div style="min-width:0;">
@@ -1955,7 +2080,8 @@
                     ${esc(o.equipe_dom)} vs ${esc(o.equipe_ext)}
                   </span>
                   ${o.score ? `<span style="font-size:14.5px; font-weight:600; color:var(--muted);">(${esc(o.score)})</span>` : ''}
-                  ${o.statut === 'BROUILLON' ? `<span class="badge">Brouillon</span>` : ''}
+                  ${o.statut === 'BROUILLON' ? `<span class="badge badge-dark">Brouillon</span>` : ''}
+                  ${isMine ? `<span class="badge badge-blue">Mon rapport</span>` : ''}
                 </div>
                 <div style="font-size:13px; color:var(--muted); margin-top:4px;">
                   ${esc(o.date_match)}${o.competition ? ` · ${esc(o.competition)}` : ''} · Binôme <strong style="color:var(--ink-secondary);">${esc(bin ? bin.nom_binome : o.binome_id)}</strong> · Obs. ${esc(obsName)}
@@ -1978,11 +2104,9 @@
 
     function getBinomeJAJNames(binomeId) {
       const bin = findBinome(binomeId);
-      const j1 = bin ? findJAJ(bin.jaj_1_id) : null;
-      const j2 = bin ? findJAJ(bin.jaj_2_id) : null;
       return {
-        name1: j1 ? `${j1.prenom} ${j1.nom}` : 'Arbitre 1',
-        name2: j2 ? `${j2.prenom} ${j2.nom}` : 'Arbitre 2'
+        name1: bin ? getJajDisplayName(bin.jaj_1_id) : 'Arbitre 1',
+        name2: bin ? getJajDisplayName(bin.jaj_2_id) : 'Arbitre 2'
       };
     }
 
@@ -1995,7 +2119,7 @@
       const avg = avgNoteNumber(o);
       const obsName = getObserverName(o.observateur_id);
 
-      const actions = canEdit()
+      const actions = canEditObs(o)
         ? `<button type="button" onclick="openObsModal('${esc(o.id)}')" class="btn btn-outline btn-sm">${ICONS.edit}<span>Modifier</span></button>`
         : '';
 
@@ -2005,7 +2129,10 @@
       const body = `
         <div style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
           <div>
-            <div style="font-size:17px; font-weight:800; color:var(--ink);">${esc(domLabel)} vs ${esc(extLabel)} ${o.score ? `(${esc(o.score)})` : ''}</div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:17px; font-weight:800; color:var(--ink);">${esc(domLabel)} vs ${esc(extLabel)} ${o.score ? `(${esc(o.score)})` : ''}</span>
+              ${o.statut === 'BROUILLON' ? `<span class="badge badge-dark">Brouillon</span>` : ''}
+            </div>
             <div style="font-size:13px; color:var(--muted); margin-top:3px;">
               ${esc(o.date_match)}${o.competition ? ' · ' + esc(o.competition) : ''}${o.lieu ? ' · ' + esc(o.lieu) : ''}
             </div>
@@ -2409,11 +2536,12 @@
         ? ((findBinome(state.selectedTestTarget.slice(4)) || {}).jaj_1_id || (jajes[0] && jajes[0].id) || '')
         : state.selectedTestTarget;
 
+      const isJaj = state.user && state.user.role === 'JAJ';
       let html = `
         <div class="page-head">
           <div>
-            <h1 class="page-title">Tests physiques</h1>
-            <p class="page-sub">Suivi des performances et évolution entre sessions</p>
+            <h1 class="page-title">${isJaj ? 'Mes tests physiques' : 'Tests physiques'}</h1>
+            <p class="page-sub">${isJaj ? 'Vos performances personnelles et celles de votre partenaire de binôme actif' : 'Suivi des performances et évolution entre sessions'}</p>
           </div>
           ${canEdit() ? `
             <button type="button" onclick="openTestModal('', '${esc(defaultJajForNew)}')" class="btn btn-blue">
@@ -2613,11 +2741,12 @@
     // ========================================================================
     function renderStages() {
       const stages = (state.data.stages || []).slice().reverse();
+      const isJaj = state.user && state.user.role === 'JAJ';
       let html = `
         <div class="page-head">
           <div>
-            <h1 class="page-title">Stages</h1>
-            <p class="page-sub">Bilans de rassemblements et retours des accompagnateurs CTA</p>
+            <h1 class="page-title">${isJaj ? 'Mes stages' : 'Stages'}</h1>
+            <p class="page-sub">${isJaj ? 'Stages auxquels vous avez participé — vous pouvez compléter vos impressions générales' : 'Bilans de rassemblements et retours des accompagnateurs CTA'}</p>
           </div>
           ${canEdit() ? `
             <button type="button" onclick="openStageModal()" class="btn btn-blue">
