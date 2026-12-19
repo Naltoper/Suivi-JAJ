@@ -13,6 +13,7 @@ Application web **Google Apps Script + Google Sheets** destinée au suivi des **
 ## Documents de référence
 
 - **Présentation Genially d'origine** (support actuel que l'application remplace) : https://view.genially.com/635003d84c48990010e7d438
+- **Exemple de compte rendu d'observation (Word)**, structuré selon la grille FFHB A–D : [`docs/GEORGESCU_SORIN_GABRIEL_-GHOZAL_KAMEL_.docx`](docs/GEORGESCU_SORIN_GABRIEL_-GHOZAL_KAMEL_.docx)
 
 ## Déploiement sur Google Apps Script
 
