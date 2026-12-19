@@ -647,6 +647,77 @@
         padding: 14px 24px;
       }
     }
+  
+    /* ===== Analyse statistique du binôme ===== */
+    .stats-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    @media (min-width: 900px) { .stats-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .stats-kpi { background: var(--card); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-card); min-width: 0; }
+    .stats-kpi-alert { box-shadow: inset 3px 0 0 var(--red-ink), var(--shadow-card); }
+    .stats-kpi-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+    .stats-kpi-value { font-size: 26px; font-weight: 800; color: var(--ink); margin-top: 4px; line-height: 1.15; }
+    .stats-kpi-value small { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+    .stats-kpi-text { font-size: 17px; }
+    .stats-kpi-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; }
+    .stats-delta { font-weight: 800; }
+    .stats-delta.up { color: var(--green-ink); }
+    .stats-delta.down { color: var(--red-ink); }
+    .stats-delta.flat { color: var(--muted); }
+    .stats-card { margin-bottom: 18px; }
+    .stats-title { margin: 0; font-size: 16.5px; font-weight: 800; color: var(--ink); }
+    .stats-subtitle { font-size: 13px; color: var(--muted); margin: 3px 0 10px; }
+    .stats-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 18px; }
+    @media (min-width: 1000px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .stats-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+    .stats-chip { border: 1px solid var(--border-strong); background: #fff; color: var(--ink-secondary); font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+    .stats-chip:hover { background: var(--card-hover); }
+    .stats-chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .stats-chart { width: 100%; position: relative; }
+    .stats-chart svg { display: block; overflow: visible; }
+    .stats-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .stats-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .stats-legend i { display: inline-block; }
+    .lg-line { width: 18px; height: 2px; background: var(--blue); }
+    .lg-dash { width: 18px; border-top: 2px dashed #94a3b8; }
+    .lg-up { width: 18px; height: 3px; background: var(--green-ink); border-radius: 2px; }
+    .lg-down { width: 18px; height: 3px; background: var(--red-ink); border-radius: 2px; }
+    .lg-bar { width: 14px; height: 10px; background: var(--blue); border-radius: 0 3px 3px 0; }
+    .lg-bar-alert { width: 14px; height: 10px; background: var(--red-ink); border-radius: 0 3px 3px 0; }
+    .lg-up-bar { width: 14px; height: 10px; background: #059669; border-radius: 3px; }
+    .lg-down-bar { width: 14px; height: 10px; background: #dc2626; border-radius: 3px; }
+
+    .viz-grid { stroke: #eef2f7; stroke-width: 1; }
+    .viz-zero { stroke: #94a3b8; stroke-width: 1; }
+    .viz-axis { fill: #64748b; font-size: 11.5px; }
+    .viz-label { fill: #334155; font-size: 12.5px; }
+    .viz-value { fill: #0f172a; font-size: 12.5px; font-weight: 700; }
+    .viz-area { fill: rgba(37, 99, 235, 0.08); }
+    .viz-seg-up { stroke: var(--green-ink); stroke-width: 2.5; stroke-linecap: round; }
+    .viz-seg-down { stroke: var(--red-ink); stroke-width: 2.5; stroke-linecap: round; }
+    .viz-seg-flat { stroke: var(--blue); stroke-width: 2.5; stroke-linecap: round; }
+    .viz-trend { stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 5 5; }
+    .viz-cross { stroke: #cbd5e1; stroke-width: 1; }
+    .viz-dot { fill: var(--blue); stroke: #fff; stroke-width: 2; }
+    .viz-dot-last { fill: var(--blue-hover); }
+    .viz-track { fill: #f1f5f9; }
+    .viz-bar { fill: var(--blue); }
+    .viz-bar-alert { fill: var(--red-ink); }
+    .viz-bar-up { fill: #059669; }
+    .viz-bar-down { fill: #dc2626; }
+    .viz-bar-flat { fill: #94a3b8; }
+    .viz-tip { position: fixed; z-index: 9999; display: none; max-width: 280px; background: #0f172a; color: #fff; font-size: 12.5px; line-height: 1.45; padding: 9px 11px; border-radius: 9px; box-shadow: 0 10px 28px rgba(0,0,0,.35); pointer-events: none; }
+    .viz-tip .tip-comm { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.18); color: #cbd5e1; font-style: italic; }
+
+    .stats-heat-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .stats-heat { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 13px; }
+    .stats-heat th { font-weight: 700; color: var(--muted); font-size: 11.5px; padding: 4px 6px; white-space: nowrap; text-align: center; }
+    .stats-heat th.stats-heat-crit { text-align: left; color: var(--ink-secondary); font-size: 12.5px; font-weight: 500; position: sticky; left: 0; background: #fff; }
+    .stats-heat th.stats-heat-crit strong { color: var(--ink); }
+    @media (max-width: 640px) { .stats-heat-lbl { display: none; } }
+    .stats-heat td { text-align: center; font-weight: 700; padding: 8px 6px; border-radius: 6px; min-width: 46px; cursor: default; }
+    .stats-heat td.stats-heat-empty { color: #cbd5e1; background: #f8fafc; font-weight: 500; }
+    .stats-heat .stats-heat-avg { background: var(--card-subtle); color: var(--ink); border: 1px solid var(--border); }
+    .stats-heat tr.stats-heat-total td { background: transparent; color: var(--ink); border-top: 2px solid var(--border); border-radius: 0; }
+    .stats-heat tr.stats-heat-total .stats-heat-avg { background: var(--blue-soft); color: var(--blue-ink); border: 1px solid var(--blue-border); border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -1207,7 +1278,7 @@
             <span>Retour</span>
           </button>
           <span style="font-size:13px; font-weight:700; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-            ${state.passportRoute.mode === 'binome' ? 'Fiche Binôme' : 'Fiche JAJ'}
+            ${state.passportRoute.mode === 'binome' ? 'Fiche Binôme' : state.passportRoute.mode === 'binome-stats' ? 'Analyse statistique' : 'Fiche JAJ'}
           </span>
         `;
       } else {
@@ -1280,6 +1351,10 @@
       updateMobileTopbarContext();
       if (state.passportRoute.mode === 'binome') {
         renderBinomeSheetPage(state.passportRoute.id, state.passportRoute.subTab || 'obs');
+        return;
+      }
+      if (state.passportRoute.mode === 'binome-stats') {
+        renderBinomeStatsPage(state.passportRoute.id, state.passportRoute.subTab || 'avg');
         return;
       }
       if (state.passportRoute.mode === 'jaj') {
@@ -1679,6 +1754,10 @@
             <span>Retour</span>
           </button>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="navigateToBinomeStats('${esc(b.id)}')" class="btn btn-surface-white btn-sm">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+              <span>Analyse statistique</span>
+            </button>
             ${canEdit() ? `
               <button type="button" onclick="openObsModal('', '${esc(b.id)}')" class="btn btn-blue btn-sm">
                 ${ICONS.plus}
@@ -1755,6 +1834,462 @@
         ${historyBodyHtml}
       `;
     }
+
+
+    // ========================================================================
+    // PAGE DÉDIÉE 1bis : ANALYSE STATISTIQUE D'UN BINÔME
+    // (courbes de progression, points forts / lacunes par domaine, carte de chaleur)
+    // ========================================================================
+    const FFHB_CRITERIA = FFHB_MACRO_GROUPS.reduce((acc, g) => acc.concat(g.items.map(([k, label]) => ({ k, label, macro: g.macro }))), []);
+
+    function navigateToBinomeStats(binomeId) {
+      state.passportHistory.push({ ...state.passportRoute });
+      state.passportRoute = { mode: 'binome-stats', id: binomeId, subTab: state.statsMetric || 'avg' };
+      switchTab('dashboard', true);
+    }
+
+    function setStatsMetric(metric) {
+      state.passportRoute.subTab = metric;
+      state.statsMetric = metric;
+      renderBinomeStatsPage(state.passportRoute.id, metric);
+    }
+
+    function statsNum(v) {
+      return hasValidScore(v) ? parseFloat(v) : null;
+    }
+
+    function statsFmt(n, digits = 1) {
+      return (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toFixed(digits).replace('.', ',');
+    }
+
+    function statsSigned(n, digits = 1) {
+      if (n === null || n === undefined || isNaN(n)) return '—';
+      const r = Number(n.toFixed(digits));
+      return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r).toFixed(digits).replace('.', ',');
+    }
+
+    function statsShortDate(d) {
+      const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : String(d || '');
+    }
+
+    // Régression linéaire (x = rang du match) : pente par match
+    function statsSlope(values) {
+      const pts = values.map((v, i) => [i, v]).filter(p => p[1] !== null);
+      if (pts.length < 2) return null;
+      const n = pts.length;
+      const mx = pts.reduce((a, p) => a + p[0], 0) / n;
+      const my = pts.reduce((a, p) => a + p[1], 0) / n;
+      const den = pts.reduce((a, p) => a + (p[0] - mx) * (p[0] - mx), 0);
+      if (!den) return 0;
+      const slope = pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / den;
+      return { slope, intercept: my - slope * mx };
+    }
+
+    function statsMean(arr) {
+      const v = arr.filter(x => x !== null && !isNaN(x));
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    }
+
+    // Couleur séquentielle (une seule teinte, clair → foncé) pour la carte de chaleur
+    function statsHeatColor(v, lo, hi) {
+      const from = [239, 246, 255], to = [30, 58, 138];
+      const t = hi > lo ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0.5;
+      const c = from.map((f, i) => Math.round(f + (to[i] - f) * t));
+      return { bg: `rgb(${c.join(',')})`, fg: t > 0.55 ? '#ffffff' : '#0f172a' };
+    }
+
+    function renderBinomeStatsPage(binomeId, metric = 'avg') {
+      const b = findBinome(binomeId);
+      if (!b) { openPassportList(); return; }
+      if (metric !== 'avg' && !FFHB_CRITERIA.some(c => c.k === metric)) metric = 'avg';
+      document.querySelectorAll('.viz-tip').forEach(t => { t.style.display = 'none'; });
+
+      // Historique chronologique (les brouillons sont exclus de l'analyse)
+      const obs = (state.data.observations || [])
+        .filter(o => o.binome_id === b.id && o.statut !== 'BROUILLON')
+        .filter(o => FFHB_CRITERIA.some(c => hasValidScore(o['note_' + c.k])))
+        .sort((x, y) => String(x.date_match).localeCompare(String(y.date_match)));
+
+      const panel = document.getElementById('tab-dashboard');
+      const header = `
+        <div class="top-nav-row">
+          <button type="button" onclick="navigateBackPassport()" class="btn btn-surface-white btn-sm">
+            ${ICONS.arrowLeft}
+            <span>Retour à la fiche</span>
+          </button>
+        </div>
+        <div style="margin-bottom:20px;">
+          <h1 class="page-title" style="margin:0;">Analyse statistique</h1>
+          <div style="font-size:14px; color:var(--on-dark-muted); margin-top:4px;">
+            Binôme ${esc(b.nom_binome)} · Saison ${esc(b.saison)} · ${obs.length} match${obs.length > 1 ? 's' : ''} évalué${obs.length > 1 ? 's' : ''}
+          </div>
+        </div>
+      `;
+
+      if (obs.length < 2) {
+        panel.innerHTML = header + `
+          <div class="empty-box">
+            ${obs.length === 0 ? 'Aucune observation notée pour ce binôme.' : 'Une seule observation notée pour le moment.'}
+            Les courbes de progression apparaîtront à partir de 2 matchs évalués.
+          </div>`;
+        return;
+      }
+
+      const avgSeries = obs.map(o => { const a = avgNoteNumber(o); return a === null ? null : parseFloat(a); });
+      const critSeries = {};
+      FFHB_CRITERIA.forEach(c => { critSeries[c.k] = obs.map(o => statsNum(o['note_' + c.k])); });
+
+      const overall = statsMean(avgSeries);
+      const last = avgSeries[avgSeries.length - 1];
+      const prev = avgSeries[avgSeries.length - 2];
+      const trend = statsSlope(avgSeries);
+
+      const critStats = FFHB_CRITERIA.map(c => {
+        const vals = critSeries[c.k];
+        const n = vals.filter(v => v !== null).length;
+        const reg = statsSlope(vals);
+        const idx = vals.map((v, i) => v === null ? -1 : i).filter(i => i >= 0);
+        const span = idx.length > 1 ? idx[idx.length - 1] - idx[0] : 0;
+        return { ...c, n, mean: statsMean(vals), evol: reg ? reg.slope * span : null };
+      }).filter(c => c.n > 0);
+
+      const ranked = [...critStats].sort((x, y) => x.mean - y.mean);
+      const weakest = ranked[0];
+      const strongest = ranked[ranked.length - 1];
+      // Lacunes : les 2 domaines les plus faibles, s'ils sont sous la moyenne générale
+      const lacuneKeys = new Set(ranked.slice(0, 2).filter(c => c.mean < overall - 0.05).map(c => c.k));
+
+      const trendLabel = !trend ? '—'
+        : trend.slope > 0.05 ? 'En progression'
+        : trend.slope < -0.05 ? 'En baisse'
+        : 'Stable';
+      const trendTone = !trend ? '' : trend.slope > 0.05 ? 'up' : trend.slope < -0.05 ? 'down' : 'flat';
+      const deltaLast = (last !== null && prev !== null) ? last - prev : null;
+
+      const metricLabel = metric === 'avg' ? 'Moyenne des critères' : `${metric} · ${FFHB_CRITERIA.find(c => c.k === metric).label}`;
+
+      panel.innerHTML = header + `
+        <!-- INDICATEURS CLÉS -->
+        <div class="stats-kpis">
+          <div class="stats-kpi">
+            <div class="stats-kpi-label">Moyenne générale</div>
+            <div class="stats-kpi-value">${statsFmt(overall)}<small>/10</small></div>
+            <div class="stats-kpi-sub">sur ${obs.length} matchs</div>
+          </div>
+          <div class="stats-kpi">
+            <div class="stats-kpi-label">Dernier match</div>
+            <div class="stats-kpi-value">${statsFmt(last)}<small>/10</small></div>
+            <div class="stats-kpi-sub">
+              <span class="stats-delta ${deltaLast > 0.04 ? 'up' : deltaLast < -0.04 ? 'down' : 'flat'}">
+                ${deltaLast > 0.04 ? '▲' : deltaLast < -0.04 ? '▼' : '■'} ${statsSigned(deltaLast)}
+              </span> vs match précédent
+            </div>
+          </div>
+          <div class="stats-kpi">
+            <div class="stats-kpi-label">Tendance</div>
+            <div class="stats-kpi-value stats-kpi-text">
+              <span class="stats-delta ${trendTone}">${trendTone === 'up' ? '▲' : trendTone === 'down' ? '▼' : '■'}</span> ${trendLabel}
+            </div>
+            <div class="stats-kpi-sub">${trend ? statsSigned(trend.slope, 2) + ' pt par match' : ''}</div>
+          </div>
+          <div class="stats-kpi">
+            <div class="stats-kpi-label">Point fort</div>
+            <div class="stats-kpi-value stats-kpi-text">${esc(strongest.k)} · ${statsFmt(strongest.mean)}</div>
+            <div class="stats-kpi-sub">${esc(strongest.label)}</div>
+          </div>
+          <div class="stats-kpi stats-kpi-alert">
+            <div class="stats-kpi-label">Principale lacune</div>
+            <div class="stats-kpi-value stats-kpi-text">${esc(weakest.k)} · ${statsFmt(weakest.mean)}</div>
+            <div class="stats-kpi-sub">${esc(weakest.label)}</div>
+          </div>
+        </div>
+
+        <!-- COURBE DE PROGRESSION -->
+        <div class="card stats-card">
+          <div class="row-between" style="flex-wrap:wrap; gap:10px; margin-bottom:6px;">
+            <div>
+              <h2 class="stats-title">Courbe de progression</h2>
+              <div class="stats-subtitle">${esc(metricLabel)} · note par match (/10), du plus ancien au plus récent</div>
+            </div>
+          </div>
+          <div class="stats-chips">
+            <button type="button" onclick="setStatsMetric('avg')" class="stats-chip ${metric === 'avg' ? 'active' : ''}">Moyenne</button>
+            ${FFHB_CRITERIA.map(c => `
+              <button type="button" onclick="setStatsMetric('${c.k}')" class="stats-chip ${metric === c.k ? 'active' : ''}" title="${esc(c.label)}">${c.k}</button>
+            `).join('')}
+          </div>
+          <div id="stats-line" class="stats-chart" style="height:290px;"></div>
+          <div class="stats-legend">
+            <span><i class="lg-line"></i> Note du match</span>
+            <span><i class="lg-dash"></i> Tendance</span>
+            <span><i class="lg-up"></i> Hausse</span>
+            <span><i class="lg-down"></i> Baisse</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <!-- POINTS FORTS / LACUNES -->
+          <div class="card stats-card">
+            <h2 class="stats-title">Points forts et lacunes</h2>
+            <div class="stats-subtitle">Moyenne par domaine (/10), du plus faible au plus fort</div>
+            <div id="stats-domains" class="stats-chart"></div>
+            <div class="stats-legend">
+              <span><i class="lg-bar"></i> Moyenne du domaine</span>
+              <span><i class="lg-bar-alert"></i> À travailler en priorité</span>
+              <span><i class="lg-dash"></i> Moyenne générale ${statsFmt(overall)}</span>
+            </div>
+          </div>
+
+          <!-- ÉVOLUTION PAR DOMAINE -->
+          <div class="card stats-card">
+            <h2 class="stats-title">Évolution par domaine</h2>
+            <div class="stats-subtitle">Gain ou perte de points sur la période (tendance du premier au dernier match)</div>
+            <div id="stats-evol" class="stats-chart"></div>
+            <div class="stats-legend">
+              <span><i class="lg-up-bar"></i> Progresse</span>
+              <span><i class="lg-down-bar"></i> Régresse</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARTE DE CHALEUR -->
+        <div class="card stats-card">
+          <h2 class="stats-title">Détail match par match</h2>
+          <div class="stats-subtitle">Plus la case est foncée, meilleure est la note. Survolez une case pour lire le commentaire de l'observateur.</div>
+          <div class="stats-heat-wrap">
+            <table class="stats-heat">
+              <thead>
+                <tr>
+                  <th class="stats-heat-crit">Domaine</th>
+                  ${obs.map(o => `<th title="${esc(o.equipe_dom)} vs ${esc(o.equipe_ext)}">${esc(statsShortDate(o.date_match))}</th>`).join('')}
+                  <th class="stats-heat-avg">Moy.</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${FFHB_CRITERIA.map(c => {
+                  const cs = critStats.find(x => x.k === c.k);
+                  return `
+                  <tr>
+                    <th class="stats-heat-crit" title="${esc(c.label)}"><strong>${c.k}</strong> <span class="stats-heat-lbl">${esc(c.label)}</span></th>
+                    ${obs.map(o => {
+                      const v = statsNum(o['note_' + c.k]);
+                      if (v === null) return `<td class="stats-heat-empty">—</td>`;
+                      const col = statsHeatColor(v, 4, 9);
+                      const comm = o['comm_' + c.k] ? `<div class="tip-comm">${esc(o['comm_' + c.k])}</div>` : '';
+                      const tip = `<strong>${c.k} · ${esc(c.label)}</strong><br>${esc(o.equipe_dom)} vs ${esc(o.equipe_ext)} · ${esc(statsShortDate(o.date_match))}<br>Note : <strong>${statsFmt(v)}/10</strong>${comm}`;
+                      return `<td style="background:${col.bg}; color:${col.fg};" data-tip="${esc(tip)}">${statsFmt(v)}</td>`;
+                    }).join('')}
+                    <td class="stats-heat-avg">${cs ? statsFmt(cs.mean) : '—'}</td>
+                  </tr>`;
+                }).join('')}
+                <tr class="stats-heat-total">
+                  <th class="stats-heat-crit">Moyenne du match</th>
+                  ${avgSeries.map(v => `<td>${statsFmt(v)}</td>`).join('')}
+                  <td class="stats-heat-avg">${statsFmt(overall)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const series = metric === 'avg' ? avgSeries : critSeries[metric];
+      drawStatsLine(document.getElementById('stats-line'), obs, series, metricLabel);
+      drawStatsDomains(document.getElementById('stats-domains'), ranked, overall, lacuneKeys);
+      drawStatsEvol(document.getElementById('stats-evol'), critStats);
+    }
+
+    function drawStatsLine(el, obs, values, label) {
+      if (!el) return;
+      const W = Math.max(300, el.clientWidth), H = el.clientHeight || 290;
+      const m = { l: 34, r: 18, t: 18, b: 44 };
+      const iw = W - m.l - m.r, ih = H - m.t - m.b;
+      const valid = values.filter(v => v !== null);
+      if (valid.length < 1) { el.innerHTML = `<div class="empty-box">Pas de note pour ce critère.</div>`; return; }
+      const lo = Math.max(0, Math.floor(Math.min(...valid) - 1));
+      const hi = 10;
+      const n = obs.length;
+      const x = i => m.l + (n === 1 ? iw / 2 : (i * iw) / (n - 1));
+      const y = v => m.t + ih - ((v - lo) / (hi - lo)) * ih;
+
+      const ticks = [];
+      for (let t = lo; t <= hi; t += (hi - lo) > 5 ? 2 : 1) ticks.push(t);
+      const grid = ticks.map(t => `
+        <line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" class="viz-grid"/>
+        <text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" class="viz-axis">${t}</text>`).join('');
+
+      // Libellés de date (éclaircis si beaucoup de matchs)
+      const step = Math.ceil(n / Math.max(2, Math.floor(iw / 64)));
+      const xlabels = obs.map((o, i) => (i % step === 0 || i === n - 1)
+        ? `<text x="${x(i)}" y="${H - m.b + 20}" text-anchor="middle" class="viz-axis">${esc(statsShortDate(o.date_match))}</text>` : '').join('');
+
+      // Segments colorés : hausse / baisse entre deux matchs consécutifs notés
+      const pts = values.map((v, i) => v === null ? null : { i, v });
+      const present = pts.filter(Boolean);
+      let segs = '';
+      for (let k = 1; k < present.length; k++) {
+        const a = present[k - 1], c = present[k];
+        const cls = c.v > a.v ? 'viz-seg-up' : c.v < a.v ? 'viz-seg-down' : 'viz-seg-flat';
+        segs += `<line x1="${x(a.i)}" y1="${y(a.v)}" x2="${x(c.i)}" y2="${y(c.v)}" class="${cls}"/>`;
+      }
+      const area = present.length > 1
+        ? `<path class="viz-area" d="M${x(present[0].i)},${y(lo)} ${present.map(p => `L${x(p.i)},${y(p.v)}`).join(' ')} L${x(present[present.length - 1].i)},${y(lo)} Z"/>` : '';
+
+      const reg = statsSlope(values);
+      const trendLine = reg ? `
+        <line x1="${x(0)}" y1="${y(Math.max(lo, Math.min(hi, reg.intercept)))}" x2="${x(n - 1)}" y2="${y(Math.max(lo, Math.min(hi, reg.intercept + reg.slope * (n - 1))))}" class="viz-trend"/>` : '';
+
+      const dots = present.map((p, k) => {
+        const isLast = k === present.length - 1;
+        return `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${isLast ? 6 : 4.5}" class="viz-dot${isLast ? ' viz-dot-last' : ''}"/>`;
+      }).join('');
+      const lastP = present[present.length - 1];
+      const lastLabel = `<text x="${Math.min(x(lastP.i), W - m.r - 4)}" y="${y(lastP.v) - 13}" text-anchor="${x(lastP.i) > W - 60 ? 'end' : 'middle'}" class="viz-value">${statsFmt(lastP.v)}</text>`;
+
+      // Zones de survol (plus larges que les points) + réticule
+      const colW = n > 1 ? iw / (n - 1) : iw;
+      const hits = obs.map((o, i) => {
+        const v = values[i];
+        const prevP = present.filter(p => p.i < i).pop();
+        const d = (v !== null && prevP) ? v - prevP.v : null;
+        const tip = `<strong>${esc(o.equipe_dom)} vs ${esc(o.equipe_ext)}</strong>${o.score ? ' (' + esc(o.score) + ')' : ''}<br>${esc(statsShortDate(o.date_match))}${o.competition ? ' · ' + esc(o.competition) : ''}<br>${esc(label)} : <strong>${v === null ? 'non noté' : statsFmt(v) + '/10'}</strong>${d !== null ? `<br>${d > 0 ? '▲' : d < 0 ? '▼' : '■'} ${statsSigned(d)} vs match précédent` : ''}`;
+        return `<rect x="${x(i) - colW / 2}" y="${m.t}" width="${colW}" height="${ih}" fill="transparent" data-cross="${x(i)}" data-tip="${esc(tip)}"/>`;
+      }).join('');
+
+      el.innerHTML = `
+        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de progression : ${esc(label)}">
+          ${grid}
+          ${xlabels}
+          ${area}
+          ${trendLine}
+          ${segs}
+          <line class="viz-cross" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" style="display:none"/>
+          ${dots}
+          ${lastLabel}
+          ${hits}
+        </svg>`;
+    }
+
+    function drawStatsDomains(el, ranked, overall, lacuneKeys) {
+      if (!el) return;
+      const W = Math.max(280, el.clientWidth);
+      const rowH = 34, m = { l: 150, r: 44, t: 8, b: 24 };
+      const H = m.t + m.b + ranked.length * rowH;
+      const iw = W - m.l - m.r;
+      const x = v => m.l + (v / 10) * iw;
+      const rows = ranked.map((c, i) => {
+        const yy = m.t + i * rowH;
+        const isLac = lacuneKeys.has(c.k);
+        const bw = Math.max(4, x(c.mean) - m.l);
+        const tip = `<strong>${c.k} · ${esc(c.label)}</strong><br>${esc(c.macro)}<br>Moyenne : <strong>${statsFmt(c.mean, 2)}/10</strong> sur ${c.n} match${c.n > 1 ? 's' : ''}<br>Écart à la moyenne générale : ${statsSigned(c.mean - overall, 2)}${isLac ? '<br><strong>À travailler en priorité</strong>' : ''}`;
+        const short = c.label.length > 19 ? c.label.slice(0, 18) + '…' : c.label;
+        return `
+          <g>
+            <text x="${m.l - 10}" y="${yy + rowH / 2 + 4}" text-anchor="end" class="viz-label"><tspan font-weight="800">${c.k}</tspan> ${esc(short)}</text>
+            <rect x="${m.l}" y="${yy + 10}" width="${iw}" height="14" rx="4" class="viz-track"/>
+            <path d="M${m.l},${yy + 10} h${bw - 4} a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-${bw - 4} Z" class="${isLac ? 'viz-bar-alert' : 'viz-bar'}"/>
+            <text x="${m.l + iw + 8}" y="${yy + rowH / 2 + 4}" class="viz-value">${statsFmt(c.mean)}</text>
+            <rect x="0" y="${yy}" width="${W}" height="${rowH}" fill="transparent" data-tip="${esc(tip)}"/>
+          </g>`;
+      }).join('');
+      const ax = [0, 2, 4, 6, 8, 10].map(t => `<text x="${x(t)}" y="${H - 6}" text-anchor="middle" class="viz-axis">${t}</text>`).join('');
+      el.innerHTML = `
+        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Moyenne par domaine">
+          ${rows}
+          <line x1="${x(overall)}" x2="${x(overall)}" y1="${m.t}" y2="${H - m.b}" class="viz-trend"/>
+          ${ax}
+        </svg>`;
+    }
+
+    function drawStatsEvol(el, critStats) {
+      if (!el) return;
+      const W = Math.max(280, el.clientWidth);
+      const items = critStats.filter(c => c.evol !== null).sort((a, b) => a.evol - b.evol);
+      if (!items.length) { el.innerHTML = `<div class="empty-box">Pas assez de notes pour mesurer une évolution.</div>`; return; }
+      const rowH = 34, m = { l: 150, r: 52, t: 8, b: 24 };
+      const H = m.t + m.b + items.length * rowH;
+      const iw = W - m.l - m.r;
+      const maxAbs = Math.max(1, Math.ceil(Math.max(...items.map(c => Math.abs(c.evol)))));
+      const x0 = m.l + iw / 2;
+      const x = v => x0 + (v / maxAbs) * (iw / 2);
+      const rows = items.map((c, i) => {
+        const yy = m.t + i * rowH;
+        const up = c.evol > 0.05, down = c.evol < -0.05;
+        const xe = x(c.evol);
+        const w = Math.abs(xe - x0);
+        const cls = up ? 'viz-bar-up' : down ? 'viz-bar-down' : 'viz-bar-flat';
+        const bx = c.evol >= 0 ? x0 : xe;
+        const tip = `<strong>${c.k} · ${esc(c.label)}</strong><br>Évolution sur la période : <strong>${statsSigned(c.evol)} pt</strong><br>${up ? 'Ce domaine progresse.' : down ? 'Ce domaine régresse.' : 'Ce domaine est stable.'}`;
+        const short = c.label.length > 19 ? c.label.slice(0, 18) + '…' : c.label;
+        const labelX = c.evol >= 0 ? xe + 6 : xe - 6;
+        return `
+          <g>
+            <text x="${m.l - 10}" y="${yy + rowH / 2 + 4}" text-anchor="end" class="viz-label"><tspan font-weight="800">${c.k}</tspan> ${esc(short)}</text>
+            <rect x="${bx}" y="${yy + 10}" width="${Math.max(2, w)}" height="14" rx="4" class="${cls}"/>
+            <text x="${labelX}" y="${yy + rowH / 2 + 4}" text-anchor="${c.evol >= 0 ? 'start' : 'end'}" class="viz-value">${up ? '▲' : down ? '▼' : '■'} ${statsSigned(c.evol)}</text>
+            <rect x="0" y="${yy}" width="${W}" height="${rowH}" fill="transparent" data-tip="${esc(tip)}"/>
+          </g>`;
+      }).join('');
+      el.innerHTML = `
+        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution par domaine">
+          <line x1="${x0}" x2="${x0}" y1="${m.t}" y2="${H - m.b}" class="viz-zero"/>
+          ${rows}
+          <text x="${x(-maxAbs)}" y="${H - 6}" text-anchor="middle" class="viz-axis">−${maxAbs}</text>
+          <text x="${x0}" y="${H - 6}" text-anchor="middle" class="viz-axis">0</text>
+          <text x="${x(maxAbs)}" y="${H - 6}" text-anchor="middle" class="viz-axis">+${maxAbs}</text>
+        </svg>`;
+    }
+
+    // Infobulle partagée par tous les graphiques (survol souris + appui tactile)
+    (function initStatsTooltip() {
+      let tipEl = null;
+      function ensure() {
+        if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'viz-tip'; document.body.appendChild(tipEl); }
+        return tipEl;
+      }
+      function show(target, ev) {
+        const t = ensure();
+        t.innerHTML = target.getAttribute('data-tip');
+        t.style.display = 'block';
+        const pad = 14;
+        let left = ev.clientX + pad, top = ev.clientY + pad;
+        const r = t.getBoundingClientRect();
+        if (left + r.width > window.innerWidth - 8) left = ev.clientX - r.width - pad;
+        if (top + r.height > window.innerHeight - 8) top = ev.clientY - r.height - pad;
+        t.style.left = Math.max(8, left) + 'px';
+        t.style.top = Math.max(8, top) + 'px';
+        const svg = target.ownerSVGElement;
+        const cross = svg && svg.querySelector('.viz-cross');
+        if (cross && target.hasAttribute('data-cross')) {
+          const cx = target.getAttribute('data-cross');
+          cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.style.display = '';
+        }
+      }
+      function hide(target) {
+        if (tipEl) tipEl.style.display = 'none';
+        const svg = target && target.ownerSVGElement;
+        const cross = svg && svg.querySelector('.viz-cross');
+        if (cross) cross.style.display = 'none';
+      }
+      document.addEventListener('mousemove', ev => {
+        const target = ev.target.closest && ev.target.closest('[data-tip]');
+        if (target) show(target, ev); else if (tipEl && tipEl.style.display === 'block') hide(document.querySelector('.viz-cross'));
+      });
+      document.addEventListener('click', ev => {
+        const target = ev.target.closest && ev.target.closest('[data-tip]');
+        if (target) show(target, ev); else hide(document.querySelector('.viz-cross'));
+      });
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (state.currentTab === 'dashboard' && state.passportRoute && state.passportRoute.mode === 'binome-stats') {
+            renderBinomeStatsPage(state.passportRoute.id, state.passportRoute.subTab || 'avg');
+          }
+        }, 180);
+      });
+    })();
 
     // ========================================================================
     // PAGE DÉDIÉE 2 : FICHE JAJ INDIVIDUELLE + ACCÈS À SES BINÔMES

@@ -269,6 +269,22 @@ const db = {
   }
 };
 
+// Historique supplémentaire (prévisualisation uniquement) pour illustrer la page d'analyse statistique du binôme BIN1
+[
+  ['OBS_H1', '2026-09-13', 'Istres', 'Aubagne', '25 - 22', ['5.5','6.5','6','7','5','6','6']],
+  ['OBS_H2', '2026-09-27', 'Vitrolles', 'SMUC', '29 - 30', ['6','6','6.5','7','5.5','5.5','6.5']],
+  ['OBS_H3', '2026-10-04', 'Marseille Nord', 'Gardanne', '22 - 24', ['5.5','7','6','7.5','5.5','6.5','6']]
+].forEach(([id, date, dom, ext, score, n]) => {
+  db.Observations.push({
+    id, date_match: date, competition: 'Championnat -17 Excellence', lieu: '', equipe_dom: dom, equipe_ext: ext,
+    classement_dom: '', classement_ext: '', score, binome_id: 'BIN1', observateur_id: 'U2',
+    note_A1: n[0], comm_A1: '', note_A2: n[1], comm_A2: '', note_B1: n[2], comm_B1: '', note_B2: n[3], comm_B2: '',
+    note_C1: n[4], comm_C1: '', note_C2: n[5], comm_C2: '', note_D1: n[6], comm_D1: '',
+    difficulte_niveau: 'Normal', difficulte_sources: '', remarques_jaj1: '', remarques_jaj2: '',
+    points_forts: '', axes_amelioration: '', conclusion: '', statut: 'PUBLIE', video_url: ''
+  });
+});
+
 function requireRole(token, roles) {
   const user = sessions.get(token);
   if (!user) throw new Error('Session expirée ou non authentifiée.');
