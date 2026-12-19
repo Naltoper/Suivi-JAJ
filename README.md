@@ -10,6 +10,10 @@ Application web **Google Apps Script + Google Sheets** destinée au suivi des **
 - `preview/server.js` : Serveur Node.js local sans dépendance externe permettant de tester l'interface en local (`node preview/server.js` sur le port `3000`).
 - `CONCEPTION.md` : Document de conception fonctionnelle et technique.
 
+## Documents de référence
+
+- **Présentation Genially d'origine** (support actuel que l'application remplace) : https://view.genially.com/635003d84c48990010e7d438
+
 ## Déploiement sur Google Apps Script
 
 1. Ouvrez le classeur Google Sheets servant de base de données.
