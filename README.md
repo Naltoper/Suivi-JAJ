@@ -8,6 +8,7 @@ Application web **Google Apps Script + Google Sheets** destinée au suivi des **
 - `Index.html` : Interface web responsive (ordinateur & mobile iOS/Android) servie par `HtmlService`, avec recherche instantanée des binômes et des JAJ, navigation croisée entre fiches Binôme et JAJ, grille d'observation FFHB, page d'analyse statistique par binôme (courbe de progression, points forts et lacunes par domaine, évolution par domaine, carte de chaleur match par match), suivi physique et administration.
 - `appsscript.json` : Manifeste de configuration Google Apps Script (`Europe/Paris`, V8).
 - `preview/server.js` : Serveur Node.js local sans dépendance externe permettant de tester l'interface en local (`node preview/server.js` sur le port `3000`), avec des données fictives (dont un historique de 6 matchs pour le binôme MOREAU / BONNIN).
+- `preview/build-standalone.js` : génère une version de démonstration autonome (un seul fichier HTML, sans serveur, données fictives) : `node preview/build-standalone.js` → `preview/standalone.html`.
 - `CONCEPTION.md` : Document de conception fonctionnelle et technique.
 
 ## Documents de référence
